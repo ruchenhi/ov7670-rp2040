@@ -1,0 +1,12 @@
+build/
+build-*/
+.vscode/
+__pycache__/
+*.pyc
+*.o
+*.obj
+*.elf
+*.elf.map
+*.dis
+*.bin
+*.hex
