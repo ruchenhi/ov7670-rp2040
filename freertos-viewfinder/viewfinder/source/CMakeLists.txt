@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.16)
+project(rp2040_viewfinder LANGUAGES CXX)
+
+add_executable(rp2040_viewfinder WIN32 main.cpp)
+target_compile_features(rp2040_viewfinder PRIVATE cxx_std_17)
+target_compile_definitions(rp2040_viewfinder PRIVATE UNICODE _UNICODE WINVER=0x0601 _WIN32_WINNT=0x0601)
+target_link_libraries(rp2040_viewfinder PRIVATE mfreadwrite mfplat mfuuid mf ole32 oleaut32 uuid comdlg32 gdi32 user32)
+if(MINGW)
+  target_link_options(rp2040_viewfinder PRIVATE -municode -static -static-libgcc -static-libstdc++)
+endif()

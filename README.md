@@ -1,8 +1,8 @@
 # RP2040 + OV7670 简易相机
 
-基于 RP2040 Pico 类开发板和不带外置 FIFO 的 OV7670 摄像头模块，通过 USB UVC 向电脑输出 160×120 的 YUY2 图像。项目包含裸机和 FreeRTOS 两个独立版本，均提供可编辑源码和已交叉编译的 UF2。
+基于 RP2040 Pico 类开发板和不带外置 FIFO 的 OV7670 摄像头模块，通过 USB UVC 向电脑输出 160×120 的 YUY2 图像。项目包含裸机、FreeRTOS 和 FreeRTOS 加电脑取景程序三个版本。
 
-**当前状态：**两个版本均已交叉编译并检查 UF2 文件，但尚未在开发板和摄像头上烧录验证。图像、帧率、曝光和 USB 稳定性均需实测；不要将其作为已完成的人像拍摄结果。
+**当前状态：**裸机和 FreeRTOS 固件均已交叉编译并检查 UF2 文件，但尚未在开发板和摄像头上烧录验证。图像、帧率、曝光和 USB 稳定性均需实测；不要将其作为已完成的人像拍摄结果。
 
 ## 项目目录
 
@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 裸机 | [bare-metal/source](bare-metal/source/README.md) | [裸机 UF2](bare-metal/rp2040_ov7670_camera.uf2) |
 | FreeRTOS | [freertos/source](freertos/source/README.md) | [FreeRTOS UF2](freertos/rp2040_ov7670_camera_freertos.uf2) |
+| FreeRTOS + Windows 取景器 | [freertos-viewfinder](freertos-viewfinder/README.md) | [取景器版 UF2](freertos-viewfinder/rp2040_ov7670_camera_freertos.uf2) |
 
 两版均包含颜色修正接口、伽马、滤波、自动白平衡、数字变焦、数字黑电平校正及 OV7670 曝光控制代码。OV7670 内部完成感光、采样和 A/D 转换；黑电平算法作用于传感器数字输出，不能视为对模拟 ADC 的校准。颜色矩阵当前为单位阵，需实物和色卡数据标定。
 
