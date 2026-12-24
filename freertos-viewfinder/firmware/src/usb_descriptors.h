@@ -35,7 +35,7 @@
 
 #define FRAME_WIDTH   160
 #define FRAME_HEIGHT  120
-#define FRAME_RATE    5
+#define FRAME_RATE    10
 
 enum {
   ITF_NUM_VIDEO_CONTROL,

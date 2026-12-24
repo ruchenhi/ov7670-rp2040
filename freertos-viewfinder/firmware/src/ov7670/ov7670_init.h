@@ -785,7 +785,7 @@ typedef enum {
 #define OV7670_REG_OFON 0x39               //< ADC offset control - reserved
 #define OV7670_REG_TSLB 0x3A               //< Line buffer test option
 #define OV7670_TSLB_NEG 0x20               //< TSLB Negative image enable
-#define OV7670_TSLB_YLAST 0x04             //< TSLB UYVY or VYUY, see COM13
+#define OV7670_TSLB_YLAST 0x08             //< TSLB[3]: UYVY/VYUY when set, see COM13[1]
 #define OV7670_TSLB_YFRST 0x00             //< TSLB YUYV or YVYU, see COM13
 #define OV7670_TSLB_AOW 0x01               //< TSLB Auto output window
 #define OV7670_REG_COM11 0x3B              //< Common control 11
@@ -799,7 +799,7 @@ typedef enum {
 #define OV7670_REG_COM13 0x3D              //< Common control 13
 #define OV7670_COM13_GAMMA 0x80            //< COM13 Gamma enable
 #define OV7670_COM13_UVSAT 0x40            //< COM13 UV saturation auto adj
-#define OV7670_COM13_UVSWAP 0x01           //< COM13 UV swap, use w TSLB[3]
+#define OV7670_COM13_UVSWAP 0x02           //< COM13[1] UV swap, use with TSLB[3]
 #define OV7670_REG_COM14 0x3E              //< Common control 14
 #define OV7670_COM14_DCWEN 0x10            //< COM14 DCW & scaling PCLK enable
 #define OV7670_REG_EDGE 0x3F               //< Edge enhancement adjustment

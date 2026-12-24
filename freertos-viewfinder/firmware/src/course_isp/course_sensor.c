@@ -60,8 +60,8 @@ int course_sensor_init(struct ov2640_config *config, uint16_t exposure)
     if (sensor_clear_bits(config, REG_COM8, 0x07u) != 0 ||
         /* Select YUYV ordering according to the upstream register comments;
          * validate against the real module with a known colour target. */
-        sensor_clear_bits(config, REG_TSLB, 0x04u) != 0 ||
-        sensor_clear_bits(config, REG_COM13, 0x01u) != 0 ||
+        sensor_clear_bits(config, REG_TSLB, 0x08u) != 0 ||
+        sensor_clear_bits(config, REG_COM13, 0x02u) != 0 ||
         sensor_clear_bits(config, REG_COM13, 0x80u) != 0 ||
         sensor_clear_bits(config, REG_COM16, 0x08u) != 0 ||
         /* VREF[7:6] stores gain high bits; preserve window fields [5:0]. */
