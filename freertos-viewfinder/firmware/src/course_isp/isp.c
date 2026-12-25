@@ -111,7 +111,15 @@ static pixel correct(pixel p, const isp_config *c) {
     v[1] = isp_black_subtract((uint8_t)p.g, c->black_level);
     v[2] = isp_black_subtract((uint8_t)p.b, c->black_level);
     for (i = 0; i < 3; ++i) v[i] = clamp8((int)((int64_t)v[i] * c->gain_q8[i] / 256));
-    for (i = 0; i < 3; ++i) {
+    if (c->matrix_q8[0] == 256 && c->matrix_q8[1] == 0 &&
+        c->matrix_q8[2] == 0 && c->matrix_q8[3] == 0 &&
+        c->matrix_q8[4] == 256 && c->matrix_q8[5] == 0 &&
+        c->matrix_q8[6] == 0 && c->matrix_q8[7] == 0 &&
+        c->matrix_q8[8] == 256) {
+        o[0] = c->gamma_lut[clamp8(v[0])];
+        o[1] = c->gamma_lut[clamp8(v[1])];
+        o[2] = c->gamma_lut[clamp8(v[2])];
+    } else for (i = 0; i < 3; ++i) {
         int64_t sum = 0;
         for (j = 0; j < 3; ++j) sum += (int64_t)c->matrix_q8[i * 3 + j] * v[j];
         o[i] = c->gamma_lut[clamp8((int)(sum / 256))];
@@ -157,6 +165,21 @@ int isp_render_yuv_line(const isp_yuv_frame *f, const isp_config *c,
     if (!crop_h) crop_h = 1;
     sx0 = (f->width - crop_w) / 2u; sy0 = (f->height - crop_h) / 2u;
     sy = sy0 + (unsigned)((uint64_t)out_y * crop_h / f->height);
+    if (!c->filter_enabled) {
+        for (x = 0; x < f->width; ++x) {
+            pixel p = correct(read_pixel(f, x, sy), c);
+            uint8_t *v = scratch + ((size_t)f->width + x) * 3u;
+            v[0] = (uint8_t)p.r; v[1] = (uint8_t)p.g; v[2] = (uint8_t)p.b;
+        }
+        for (x = 0; x < f->width; x += 2) {
+            unsigned ax = sx0 + (unsigned)((uint64_t)x * crop_w / f->width);
+            unsigned bx = sx0 + (unsigned)((uint64_t)(x + 1u) * crop_w / f->width);
+            pixel a = filtered(scratch, f->width, ax, 0);
+            pixel b = filtered(scratch, f->width, bx, 0);
+            encode_pair(a, b, f->order, out + (size_t)x * 2u);
+        }
+        return 0;
+    }
     for (row = 0; row < 3; ++row) {
         unsigned yy = (unsigned)bound((int)sy + (int)row - 1, 0, (int)f->height - 1);
         for (x = 0; x < f->width; ++x) {

@@ -10,16 +10,20 @@ static int calibration_status;
 static int have_statistics;
 static int awb_enabled;
 static isp_statistics last_statistics;
+static unsigned statistics_period;
 
 void course_isp_reset(void)
 {
     isp_config_default(&cfg);
-    cfg.filter_enabled = 1;
+    /* Keep the 3x3 filter available through isp_config, but leave it off by
+     * default so the 160x120 path can meet the 10 fps USB target on RP2040. */
+    cfg.filter_enabled = 0;
     /* Provisional curve; tune using real camera data. */
     (void)isp_set_gamma(&cfg, 1.2f);
     calibration_status = 0;
     have_statistics = 0;
     awb_enabled = 1;
+    statistics_period = 0;
     initialized = 1;
 }
 
@@ -90,13 +94,18 @@ int course_process_yuyv(const uint8_t *input, uint8_t *output,
             calibration_status = 2;
         } else calibration_status = -1;
     }
-    if (isp_collect_statistics(&frame, cfg.black_level, &last_statistics) != 0)
-        return -1;
-    /* Do not update white balance from a dark calibration frame or near-black
-     * noise. Reuse the previous gains until the scene has sufficient light. */
-    have_statistics = !calibration_frame;
-    if (awb_enabled && !calibration_frame && last_statistics.y_sum / last_statistics.count >= 8 &&
-        isp_gray_world_gains(&last_statistics, cfg.gain_q8) != 0) return -1;
+    /* Statistics drive AWB and the slower AEC loop. Updating them every fourth
+     * frame keeps those algorithms active while leaving enough CPU for video. */
+    if (calibration_frame || ++statistics_period >= 4u) {
+        statistics_period = 0;
+        if (isp_collect_statistics(&frame, cfg.black_level, &last_statistics) != 0)
+            return -1;
+        /* Do not update white balance from a dark calibration frame or near-
+         * black noise. Reuse the previous gains until the scene has light. */
+        have_statistics = !calibration_frame;
+        if (awb_enabled && !calibration_frame && last_statistics.y_sum / last_statistics.count >= 8 &&
+            isp_gray_world_gains(&last_statistics, cfg.gain_q8) != 0) return -1;
+    }
     for (y = 0; y < height; ++y) {
         if (isp_render_yuv_line(&frame, &cfg, y,
                 output + (size_t)y * frame.stride, frame.stride,
