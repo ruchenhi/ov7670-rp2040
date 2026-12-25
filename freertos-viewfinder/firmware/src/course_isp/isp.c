@@ -146,9 +146,12 @@ static pixel correct_identity(pixel p, const isp_config *c) {
     int r = isp_black_subtract((uint8_t)p.r, c->black_level);
     int g = isp_black_subtract((uint8_t)p.g, c->black_level);
     int b = isp_black_subtract((uint8_t)p.b, c->black_level);
-    r = clamp8((int)((int64_t)r * c->gain_q8[0] / 256));
-    g = clamp8((int)((int64_t)g * c->gain_q8[1] / 256));
-    b = clamp8((int)((int64_t)b * c->gain_q8[2] / 256));
+    /* Values are limited to 8-bit input and 9-bit gains, so a 32-bit
+     * multiply is sufficient.  The shift is the exact truncating divide by
+     * 256 used by the general path and avoids the RP2040's 64-bit helper. */
+    r = clamp8((r * (int)c->gain_q8[0]) >> 8);
+    g = clamp8((g * (int)c->gain_q8[1]) >> 8);
+    b = clamp8((b * (int)c->gain_q8[2]) >> 8);
     p.r = c->gamma_lut[r];
     p.g = c->gamma_lut[g];
     p.b = c->gamma_lut[b];
