@@ -70,3 +70,9 @@ cmake --build build
 基础工程：<https://github.com/mxyxbb/rp2040_ov7670_usb_camera>，参考提交 `c1020302d3dfc00a8ebefed629d97360c3f12168`。保留各源文件原有版权和许可声明；该仓库未发现覆盖全部文件的统一明确许可证，不能把整个工程笼统标为 MIT。其作者报告的 320×240、约 5 fps 不是本工程的实测数据。
 
 实时内核：<https://github.com/FreeRTOS/FreeRTOS-Kernel> V10.5.1，保留随内核及 RP2040 移植文件提供的许可和版权声明。USB 为 Pico SDK 1.5.1 对应的 TinyUSB 子模块。
+
+## 最新性能优化
+
+当前默认模式（160×120、1×、关闭 3×3 滤波、单位颜色矩阵）使用 YUYV/UYVY 成对像素快速路径。该路径保留黑电平、RGB 增益、伽马和自动白平衡处理，省去 RGB 临时行的写入与读回。启用滤波、数字变焦或自定义颜色矩阵时自动回退到完整 ISP 路径。
+
+最新 UF2 已重新使用 Release 配置构建，文件位于仓库根目录的 `rp2040_ov7670_camera_freertos.uf2`。

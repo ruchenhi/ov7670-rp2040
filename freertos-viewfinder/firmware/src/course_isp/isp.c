@@ -128,6 +128,43 @@ static pixel correct(pixel p, const isp_config *c) {
     return p;
 }
 
+/* The normal path keeps the complete 3x3 colour-matrix implementation.  The
+ * camera's default matrix is the identity, though, and the 160x120 stream
+ * leaves filtering and zoom disabled.  In that common configuration we can
+ * process one source YUV pair at a time without the RGB scratch row.  Keeping
+ * this as a separate helper also avoids testing the matrix nine times per
+ * pixel while retaining the same black-level, gain and gamma operations. */
+static int matrix_is_identity(const isp_config *c) {
+    return c->matrix_q8[0] == 256 && c->matrix_q8[1] == 0 &&
+           c->matrix_q8[2] == 0 && c->matrix_q8[3] == 0 &&
+           c->matrix_q8[4] == 256 && c->matrix_q8[5] == 0 &&
+           c->matrix_q8[6] == 0 && c->matrix_q8[7] == 0 &&
+           c->matrix_q8[8] == 256;
+}
+
+static pixel correct_identity(pixel p, const isp_config *c) {
+    int r = isp_black_subtract((uint8_t)p.r, c->black_level);
+    int g = isp_black_subtract((uint8_t)p.g, c->black_level);
+    int b = isp_black_subtract((uint8_t)p.b, c->black_level);
+    r = clamp8((int)((int64_t)r * c->gain_q8[0] / 256));
+    g = clamp8((int)((int64_t)g * c->gain_q8[1] / 256));
+    b = clamp8((int)((int64_t)b * c->gain_q8[2] / 256));
+    p.r = c->gamma_lut[r];
+    p.g = c->gamma_lut[g];
+    p.b = c->gamma_lut[b];
+    return p;
+}
+
+static pixel yuv_pixel(int y, int u, int v) {
+    pixel p;
+    u -= 128;
+    v -= 128;
+    p.r = clamp8(y + 359 * v / 256);
+    p.g = clamp8(y - (88 * u + 183 * v) / 256);
+    p.b = clamp8(y + 454 * u / 256);
+    return p;
+}
+
 static pixel filtered(const uint8_t *scratch, unsigned w, unsigned x, int enabled) {
     pixel p = {0, 0, 0}; int dx, dy;
     if (!enabled) {
@@ -165,6 +202,25 @@ int isp_render_yuv_line(const isp_yuv_frame *f, const isp_config *c,
     if (!crop_h) crop_h = 1;
     sx0 = (f->width - crop_w) / 2u; sy0 = (f->height - crop_h) / 2u;
     sy = sy0 + (unsigned)((uint64_t)out_y * crop_h / f->height);
+    if (!c->filter_enabled && c->zoom_q8 == 256 && matrix_is_identity(c)) {
+        const uint8_t *src = f->data + (size_t)sy * f->stride;
+        /* Fast path for the normal camera mode.  Chroma is read once for the
+         * pair, and no scratch row is written or read back. */
+        for (x = 0; x < f->width; x += 2) {
+            const uint8_t *p = src + (size_t)x * 2u;
+            int y0, y1, u, v;
+            pixel a, b;
+            if (f->order == ISP_YUYV) {
+                y0 = p[0]; u = p[1]; y1 = p[2]; v = p[3];
+            } else {
+                u = p[0]; y0 = p[1]; v = p[2]; y1 = p[3];
+            }
+            a = correct_identity(yuv_pixel(y0, u, v), c);
+            b = correct_identity(yuv_pixel(y1, u, v), c);
+            encode_pair(a, b, f->order, out + (size_t)x * 2u);
+        }
+        return 0;
+    }
     if (!c->filter_enabled) {
         for (x = 0; x < f->width; ++x) {
             pixel p = correct(read_pixel(f, x, sy), c);
